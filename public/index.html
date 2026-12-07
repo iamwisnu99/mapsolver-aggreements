@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Persetujuan Penggunaan | MAP Solver</title>
+  <meta name="description"
+    content="Formulir persetujuan penggunaan, tanda tangan digital, dan penerbitan dokumen bukti PDF elektronik MAP Solver yang sah sesuai UU ITE.">
+  <meta name="theme-color" content="#fafafa">
+
+  <link rel="icon" type="image/png" href="/favicon/favicon-96x96.png" sizes="96x96">
+  <link rel="shortcut icon" href="/favicon/favicon.ico">
+  <link rel="apple-touch-icon" sizes="180x180" href="/favicon/apple-touch-icon.png">
+  <link rel="manifest" href="/favicon/site.webmanifest">
+
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="id_ID">
+  <meta property="og:site_name" content="MAP Solver">
+  <meta property="og:title" content="Persetujuan Penggunaan — MAP Solver">
+  <meta property="og:description"
+    content="Formulir persetujuan penggunaan, tanda tangan digital, dan penerbitan dokumen bukti PDF elektronik MAP Solver yang sah sesuai UU ITE.">
+  <meta property="og:url" content="/">
+  <meta property="og:image" content="/favicon/web-app-manifest-512x512.png">
+  <meta property="og:image:secure_url" content="/favicon/web-app-manifest-512x512.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="512">
+  <meta property="og:image:height" content="512">
+  <meta property="og:image:alt" content="MAP Solver — Persetujuan Penggunaan Elektronik">
+
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Persetujuan Penggunaan — MAP Solver">
+  <meta name="twitter:description"
+    content="Formulir persetujuan penggunaan, tanda tangan digital, dan penerbitan dokumen bukti PDF elektronik MAP Solver yang sah sesuai UU ITE.">
+  <meta name="twitter:image" content="/favicon/web-app-manifest-512x512.png">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"
+            stroke-linejoin="round">
+            <rect x="6" y="7" width="12" height="13" rx="3"></rect>
+            <path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
+            <line x1="9" y1="13" x2="15" y2="13"></line>
+          </svg>
+        </div>
+        <span class="brand-name">MAP Solver</span>
+        <span class="brand-sep" aria-hidden="true"></span>
+        <span class="brand-context">Persetujuan elektronik</span>
+      </div>
+      <button type="button" id="openVerifyBtn" class="nav-link-btn">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+          <polyline points="9 12 11 14 15 10"></polyline>
+        </svg>
+        Verifikasi dokumen
+      </button>
+    </div>
+  </header>
+
+  <main class="page">
+    <section class="page-head">
+      <div class="meta-strip">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span id="docVersionMeta" class="mono-meta">Dokumen versi 1.0</span>
+        <span class="meta-divider" aria-hidden="true">·</span>
+        <span id="sellerMeta" class="mono-meta">Pengembang MAP Solver</span>
+      </div>
+      <h1 id="agreementTitle">Surat Persetujuan Penggunaan dan Pernyataan Tanggung Jawab</h1>
+      <p id="agreementSubtitle" class="page-sub">Bacalah seluruh ketentuan berikut, lengkapi identitas Anda, lalu
+        bubuhkan tanda tangan digital untuk menerbitkan salinan PDF resmi.</p>
+    </section>
+
+    <div id="workspaceGrid" class="workspace-grid">
+      <article class="doc-card" aria-label="Naskah perjanjian">
+        <div class="card-head">
+          <div class="card-head-left">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+              <line x1="16" y1="13" x2="8" y2="13"></line>
+              <line x1="16" y1="17" x2="8" y2="17"></line>
+            </svg>
+            <h2>Naskah syarat dan ketentuan</h2>
+          </div>
+          <span class="mono-count" id="articleCount">6 pasal</span>
+        </div>
+
+        <div id="articlesContainer" class="articles-list">
+          <div class="loading-hint">Memuat naskah persetujuan...</div>
+        </div>
+
+        <div class="doc-footnote">
+          Salinan PDF yang diterbitkan memuat waktu server (WIB), alamat IP, gambar tanda tangan, serta nilai hash
+          SHA-256 sebagai bukti otentik dokumen elektronik.
+        </div>
+      </article>
+
+      <section class="form-column">
+        <form id="agreementForm" class="sign-card" novalidate>
+          <div class="card-head">
+            <div class="card-head-left">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path>
+              </svg>
+              <h2>Identitas dan tanda tangan</h2>
+            </div>
+            <span class="mono-count" id="consentProgress">0/4 disetujui</span>
+          </div>
+
+          <div class="form-grid">
+            <div class="field field-full">
+              <label for="fullName">Nama lengkap</label>
+              <input type="text" id="fullName" name="fullName" placeholder="Sesuai identitas resmi" autocomplete="name"
+                required>
+            </div>
+
+            <div class="field">
+              <label for="whatsapp">Nomor WhatsApp</label>
+              <input type="tel" id="whatsapp" name="whatsapp" placeholder="081234567890" autocomplete="tel" required>
+            </div>
+
+            <div class="field">
+              <label for="email">Alamat email</label>
+              <input type="email" id="email" name="email" placeholder="nama@email.com" autocomplete="email" required>
+            </div>
+
+            <div class="field">
+              <label for="agencyName">Nama agen atau pangkalan <span class="opt">Opsional</span></label>
+              <input type="text" id="agencyName" name="agencyName" placeholder="PT / CV / Pangkalan">
+            </div>
+
+            <div class="field">
+              <label for="city">Kota atau kabupaten <span class="opt">Opsional</span></label>
+              <input type="text" id="city" name="city" placeholder="Contoh: Bandung">
+            </div>
+          </div>
+
+          <div class="divider"></div>
+
+          <div class="block-label">Pernyataan persetujuan wajib</div>
+          <div id="consentsContainer" class="consents-list"></div>
+
+          <div class="divider"></div>
+
+          <div class="sig-header">
+            <label for="signatureCanvas" class="block-label-inline">Tanda tangan digital</label>
+            <button type="button" id="clearSigBtn" class="text-btn">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="1 4 1 10 7 10"></polyline>
+                <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
+              </svg>
+              Ulangi
+            </button>
+          </div>
+
+          <div class="sig-pad-wrap" id="sigPadWrap">
+            <canvas id="signatureCanvas" aria-label="Area tanda tangan digital"></canvas>
+            <div class="sig-baseline" aria-hidden="true"></div>
+            <div id="sigPlaceholder" class="sig-placeholder">Tanda tangan di sini dengan jari atau mouse</div>
+          </div>
+
+          <div id="formError" class="alert-box error" role="alert"></div>
+
+          <button type="submit" id="submitBtn" class="btn btn-primary">
+            Setujui dan terbitkan PDF
+          </button>
+        </form>
+
+        <section id="receiptCard" class="receipt-card" aria-live="polite" hidden>
+          <div class="receipt-top">
+            <div class="receipt-status">
+              <span class="status-dot active" aria-hidden="true"></span>
+              <span>Dokumen sah dan tercatat</span>
+            </div>
+            <span id="receiptDocIdBadge" class="doc-id-tag">AGR-00000000-000000</span>
+          </div>
+
+          <h2 class="receipt-title">Persetujuan berhasil diterbitkan</h2>
+          <p class="receipt-sub">Salinan PDF resmi telah diterbitkan dan laporan otomatis dikirim ke admin. Simpan atau
+            cetak dokumen ini sebagai arsip Anda.</p>
+
+          <div class="receipt-table">
+            <div class="receipt-row">
+              <span class="r-label">Penandatangan</span>
+              <span id="receiptName" class="r-val">-</span>
+            </div>
+            <div class="receipt-row">
+              <span class="r-label">Nomor dokumen</span>
+              <span id="receiptDocId" class="r-val mono">-</span>
+            </div>
+            <div class="receipt-row">
+              <span class="r-label">Waktu server</span>
+              <span id="receiptTime" class="r-val mono">-</span>
+            </div>
+            <div class="receipt-row">
+              <span class="r-label">Alamat IP</span>
+              <span id="receiptIp" class="r-val mono">-</span>
+            </div>
+            <div class="receipt-row">
+              <span class="r-label">Hash SHA-256</span>
+              <span id="receiptHash" class="r-val mono hash-val">-</span>
+            </div>
+            <div class="receipt-row">
+              <span class="r-label">Arsip admin</span>
+              <span id="receiptArchive" class="r-val">-</span>
+            </div>
+          </div>
+
+          <div class="receipt-actions">
+            <button type="button" id="downloadPdfBtn" class="btn btn-primary">
+              <svg class="icon btn-icon-light" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="7 10 12 15 17 10"></polyline>
+                <line x1="12" y1="15" x2="12" y2="3"></line>
+              </svg>
+              Unduh PDF
+            </button>
+            <button type="button" id="printPdfBtn" class="btn btn-secondary">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="6 9 6 2 18 2 18 9"></polyline>
+                <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+                <rect x="6" y="14" width="12" height="8"></rect>
+              </svg>
+              Cetak dokumen
+            </button>
+          </div>
+
+          <button type="button" id="newAgreementBtn" class="text-btn center-link">
+            Isi formulir baru
+          </button>
+        </section>
+      </section>
+    </div>
+  </main>
+
+  <div id="verifyModal" class="modal-backdrop" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="verifyModalTitle">
+      <div class="modal-head">
+        <h2 id="verifyModalTitle">Verifikasi keaslian dokumen</h2>
+        <button type="button" id="closeVerifyBtn" class="icon-btn" aria-label="Tutup">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <p class="modal-sub">Masukkan Nomor Dokumen yang tertera pada salinan PDF untuk memeriksa catatan resmi di server.
+      </p>
+      <form id="verifyForm" class="verify-form">
+        <input type="text" id="verifyDocInput" class="mono-input" placeholder="AGR-20261207-XXXXXX" autocomplete="off"
+          spellcheck="false" required>
+        <button type="submit" id="verifySubmitBtn" class="btn btn-primary btn-compact">Periksa</button>
+      </form>
+      <div id="verifyResult" class="verify-result" hidden></div>
+    </div>
+  </div>
+
+  <script type="module" src="/app.js"></script>
+</body>
+
+</html>

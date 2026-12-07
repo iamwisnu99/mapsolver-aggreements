@@ -1,0 +1,17 @@
+{
+  "name": "map-solver-agreement",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Electronic legal agreement, digital signature, tamper-evident A4 PDF generator, and Telegram/Supabase audit portal for MAP Solver.",
+  "scripts": {
+    "dev": "node dev-server.mjs",
+    "test": "node test/agreement.test.mjs"
+  },
+  "dependencies": {
+    "pdf-lib": "^1.17.1"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
