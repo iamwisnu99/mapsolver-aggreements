@@ -18,6 +18,7 @@ const receiptDocId = document.getElementById('receiptDocId');
 const receiptTime = document.getElementById('receiptTime');
 const receiptIp = document.getElementById('receiptIp');
 const receiptHash = document.getElementById('receiptHash');
+const receiptPdfHash = document.getElementById('receiptPdfHash');
 const receiptArchive = document.getElementById('receiptArchive');
 const downloadPdfBtn = document.getElementById('downloadPdfBtn');
 const printPdfBtn = document.getElementById('printPdfBtn');
@@ -33,12 +34,17 @@ const openVerifyBtn = document.getElementById('openVerifyBtn');
 const closeVerifyBtn = document.getElementById('closeVerifyBtn');
 const verifyForm = document.getElementById('verifyForm');
 const verifyDocInput = document.getElementById('verifyDocInput');
+const verifyPdfDrop = document.getElementById('verifyPdfDrop');
+const verifyPdfInput = document.getElementById('verifyPdfInput');
+const verifyPdfFileName = document.getElementById('verifyPdfFileName');
+const clearVerifyPdfBtn = document.getElementById('clearVerifyPdfBtn');
 const verifySubmitBtn = document.getElementById('verifySubmitBtn');
 const verifyResult = document.getElementById('verifyResult');
 
 let agreementConfig = null;
 let latestPdfBlobUrl = null;
 let latestPdfFileName = 'Persetujuan-MAP-Solver.pdf';
+let selectedVerifyPdfFile = null;
 
 function escapeHtml(str) {
   return String(str || '')
@@ -300,7 +306,8 @@ form.addEventListener('submit', async (e) => {
         agencyName,
         city,
         consents,
-        signatureDataUrl
+        signatureDataUrl,
+        website: document.getElementById('website')?.value || ''
       })
     });
 
@@ -320,6 +327,7 @@ form.addEventListener('submit', async (e) => {
     receiptTime.textContent = data.signedAtWib;
     receiptIp.textContent = data.ipAddress || '-';
     receiptHash.textContent = data.documentSha256;
+    if (receiptPdfHash) receiptPdfHash.textContent = data.pdfSha256 || '-';
 
     const archiveParts = [];
     if (data.dbSaved) archiveParts.push('Database');
@@ -353,7 +361,66 @@ newAgreementBtn.addEventListener('click', () => {
   setupSignatureCanvas(false);
 });
 
-// Verification Modal
+// Verification Modal (Binary PDF SHA-256 + Document ID)
+async function computeFileSha256Hex(file) {
+  const buf = await file.arrayBuffer();
+  const hashBuf = await crypto.subtle.digest('SHA-256', buf);
+  return Array.from(new Uint8Array(hashBuf))
+    .map(b => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
+function setVerifyPdfFile(file) {
+  if (!file) {
+    selectedVerifyPdfFile = null;
+    verifyPdfInput.value = '';
+    verifyPdfDrop.classList.remove('has-file');
+    verifyPdfFileName.textContent = 'Pilih atau tarik file PDF ke sini';
+    clearVerifyPdfBtn.hidden = true;
+    return;
+  }
+  selectedVerifyPdfFile = file;
+  verifyPdfDrop.classList.add('has-file');
+  verifyPdfFileName.textContent = file.name;
+  clearVerifyPdfBtn.hidden = false;
+
+  // Auto-fill Document ID if filename contains AGR-YYYYMMDD-XXXXXX
+  const match = file.name.match(/AGR-\d{8}-[A-Z0-9]{4,8}/i);
+  if (match && !verifyDocInput.value.trim()) {
+    verifyDocInput.value = match[0].toUpperCase();
+  }
+}
+
+verifyPdfDrop.addEventListener('click', (e) => {
+  if (e.target === clearVerifyPdfBtn) return;
+  verifyPdfInput.click();
+});
+verifyPdfDrop.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' || e.key === ' ') {
+    e.preventDefault();
+    verifyPdfInput.click();
+  }
+});
+verifyPdfInput.addEventListener('change', (e) => {
+  const f = e.target.files?.[0];
+  if (f) setVerifyPdfFile(f);
+});
+verifyPdfDrop.addEventListener('dragover', (e) => {
+  e.preventDefault();
+  verifyPdfDrop.classList.add('dragover');
+});
+verifyPdfDrop.addEventListener('dragleave', () => verifyPdfDrop.classList.remove('dragover'));
+verifyPdfDrop.addEventListener('drop', (e) => {
+  e.preventDefault();
+  verifyPdfDrop.classList.remove('dragover');
+  const f = e.dataTransfer?.files?.[0];
+  if (f) setVerifyPdfFile(f);
+});
+clearVerifyPdfBtn.addEventListener('click', (e) => {
+  e.stopPropagation();
+  setVerifyPdfFile(null);
+});
+
 function openVerifyModal() {
   verifyModal.hidden = false;
   verifyResult.hidden = true;
@@ -376,36 +443,66 @@ document.addEventListener('keydown', (e) => {
 verifyForm.addEventListener('submit', async (e) => {
   e.preventDefault();
   const id = verifyDocInput.value.trim().toUpperCase();
-  if (!id) return;
+  if (!id && !selectedVerifyPdfFile) {
+    verifyResult.hidden = false;
+    verifyResult.className = 'verify-result invalid';
+    verifyResult.textContent = 'Unggah file PDF atau masukkan Nomor Dokumen terlebih dahulu.';
+    return;
+  }
 
   verifySubmitBtn.disabled = true;
   verifySubmitBtn.textContent = 'Memeriksa...';
   verifyResult.hidden = true;
 
   try {
-    const res = await fetch(`/api/verify-agreement?id=${encodeURIComponent(id)}`, { cache: 'no-store' });
+    const params = new URLSearchParams();
+    if (id) params.set('id', id);
+    if (selectedVerifyPdfFile) {
+      const pdfHash = await computeFileSha256Hex(selectedVerifyPdfFile);
+      params.set('pdfHash', pdfHash);
+    }
+
+    const res = await fetch(`/api/verify-agreement?${params.toString()}`, { cache: 'no-store' });
     const data = await res.json().catch(() => ({ ok: false, error: 'Gagal membaca respon server.' }));
 
     verifyResult.hidden = false;
-    if (res.ok && data.ok && data.found && data.document) {
+    const isTampered = !!data.tampered || data.integrityStatus === 'TAMPERED_PDF';
+
+    if (res.ok && data.ok && data.found && data.document && !isTampered) {
       const d = data.document;
+      const badgeTitle = data.integrityStatus === 'AUTHENTIC_PDF'
+        ? 'File PDF 100% asli dan belum pernah dimodifikasi'
+        : 'Dokumen tercatat sah di server';
       verifyResult.className = 'verify-result valid';
       verifyResult.innerHTML = `
         <div class="receipt-status">
           <span class="status-dot active"></span>
-          <span>Dokumen tercatat sah di server</span>
+          <span>${escapeHtml(badgeTitle)}</span>
         </div>
+        ${data.message ? `<div class="verify-msg">${escapeHtml(data.message)}</div>` : ''}
         <div class="verify-grid">
           <div class="receipt-row"><span class="r-label">Nomor dokumen</span><span class="r-val mono">${escapeHtml(d.documentId)}</span></div>
           <div class="receipt-row"><span class="r-label">Penandatangan</span><span class="r-val">${escapeHtml(d.maskedName)}</span></div>
           <div class="receipt-row"><span class="r-label">WhatsApp</span><span class="r-val mono">${escapeHtml(d.maskedWhatsapp)}</span></div>
           <div class="receipt-row"><span class="r-label">Waktu tanda tangan</span><span class="r-val mono">${escapeHtml(d.signedAtWib)}</span></div>
-          <div class="receipt-row"><span class="r-label">Hash SHA-256</span><span class="r-val mono">${escapeHtml(d.documentSha256Prefix)}...</span></div>
+          <div class="receipt-row"><span class="r-label">Hash file PDF</span><span class="r-val mono">${escapeHtml(d.pdfSha256Prefix ? `${d.pdfSha256Prefix}...` : '-')}</span></div>
+        </div>
+      `;
+    } else if (isTampered && data.document) {
+      const d = data.document;
+      verifyResult.className = 'verify-result invalid';
+      verifyResult.innerHTML = `
+        <div><strong>PERINGATAN: File PDF telah dimodifikasi</strong></div>
+        <div class="verify-msg">${escapeHtml(data.error || 'Isi file PDF tidak cocok dengan arsip asli server.')}</div>
+        <div class="verify-grid">
+          <div class="receipt-row"><span class="r-label">Nomor dokumen</span><span class="r-val mono">${escapeHtml(d.documentId)}</span></div>
+          <div class="receipt-row"><span class="r-label">Penandatangan asli</span><span class="r-val">${escapeHtml(d.maskedName)}</span></div>
+          <div class="receipt-row"><span class="r-label">Waktu asli</span><span class="r-val mono">${escapeHtml(d.signedAtWib)}</span></div>
         </div>
       `;
     } else {
       verifyResult.className = 'verify-result invalid';
-      verifyResult.textContent = data.error || 'Dokumen tidak ditemukan.';
+      verifyResult.textContent = data.error || 'Dokumen tidak ditemukan atau tidak cocok dengan arsip server.';
     }
   } catch (err) {
     verifyResult.hidden = false;

@@ -9,10 +9,18 @@ import {
 import { generateAgreementPdf } from '../lib/pdf-generator.js';
 import { createSupabaseClient } from '../lib/supabase.js';
 import { sendAgreementToTelegram } from '../lib/telegram.js';
+import {
+  checkMemoryRateLimit,
+  extractClientIp,
+  parseJsonBodyWithLimit,
+  validateSameOrigin
+} from '../lib/security.js';
 
 const PNG_MAGIC = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 const MAX_SIGNATURE_BYTES = 350 * 1024;
 const MIN_SIGNATURE_BYTES = 180;
+const SUBMIT_MAX_PER_WINDOW = 5;
+const SUBMIT_WINDOW_MINUTES = 15;
 
 function generateDocumentId(dateObj) {
   const stamp = getWibDateStamp(dateObj);
@@ -25,21 +33,8 @@ function generateDocumentId(dateObj) {
   return `AGR-${stamp}-${suffix}`;
 }
 
-function extractClientIp(req) {
-  const xff = req.headers?.['x-forwarded-for'];
-  if (typeof xff === 'string' && xff.trim()) {
-    return xff.split(',')[0].trim().slice(0, 64);
-  }
-  const realIp = req.headers?.['x-real-ip'] || req.headers?.['cf-connecting-ip'];
-  if (typeof realIp === 'string' && realIp.trim()) {
-    return realIp.trim().slice(0, 64);
-  }
-  return String(req.socket?.remoteAddress || 'unknown').slice(0, 64);
-}
-
 function normalizeWhatsapp(raw) {
-  const digits = String(raw || '').replace(/[^\d+]/g, '').trim();
-  return digits;
+  return String(raw || '').replace(/[^\d+]/g, '').trim();
 }
 
 function parseSignatureDataUrl(dataUrl) {
@@ -64,6 +59,11 @@ export async function processAgreementSubmission(body, meta, deps = {}) {
   const sellerEntityName = resolveSellerEntity(env);
   const agreementVersion = resolveAgreementVersion(env);
   const agreement = buildAgreementDocument(sellerEntityName, agreementVersion);
+
+  // Honeypot anti-bot field (hidden input must remain empty)
+  if (body?.website && String(body.website).trim() !== '') {
+    return { status: 400, payload: { ok: false, error: 'Permintaan tidak valid.' } };
+  }
 
   const fullName = String(body?.fullName || '').trim().slice(0, 180);
   const whatsapp = normalizeWhatsapp(body?.whatsapp);
@@ -96,12 +96,28 @@ export async function processAgreementSubmission(body, meta, deps = {}) {
     return { status: 400, payload: { ok: false, error: sigCheck.error } };
   }
 
+  const ipAddress = meta?.ipAddress || 'unknown';
+  const userAgent = String(meta?.userAgent || '').slice(0, 350);
+
+  // Persistent rate-limit per IP via Supabase (tetap aktif meski Serverless cold-start)
+  const db = deps.supabase !== undefined ? deps.supabase : createSupabaseClient(env);
+  if (db && typeof db.countRecentByIp === 'function' && ipAddress !== 'unknown') {
+    const recentCount = await db.countRecentByIp(ipAddress, SUBMIT_WINDOW_MINUTES);
+    if (recentCount >= SUBMIT_MAX_PER_WINDOW) {
+      return {
+        status: 429,
+        payload: {
+          ok: false,
+          error: `Terlalu banyak pengajuan dari alamat IP ini. Coba kembali dalam ${SUBMIT_WINDOW_MINUTES} menit.`
+        }
+      };
+    }
+  }
+
   const now = new Date();
   const signedAtIso = now.toISOString();
   const signedAtWib = formatWibDateTime(now);
   const documentId = generateDocumentId(now);
-  const ipAddress = meta?.ipAddress || 'unknown';
-  const userAgent = String(meta?.userAgent || '').slice(0, 350);
 
   const signatureSha256 = crypto.createHash('sha256').update(sigCheck.bytes).digest('hex');
 
@@ -135,14 +151,16 @@ export async function processAgreementSubmission(body, meta, deps = {}) {
     userAgent
   });
 
+  // Cryptographic SHA-256 of the exact final PDF binary (detects even 1-byte tampering!)
+  const pdfSha256 = crypto.createHash('sha256').update(pdfBytes).digest('hex');
+
   const safeFileSlug = fullName
     .replace(/[^a-zA-Z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
     .slice(0, 32) || 'Pengguna';
   const fileName = `Persetujuan-MAP-Solver-${documentId}-${safeFileSlug}.pdf`;
 
-  // 1. Persist audit record to Supabase Commercial
-  const db = deps.supabase !== undefined ? deps.supabase : createSupabaseClient(env);
+  // 1. Persist audit record + pdf_sha256 to Supabase Commercial
   let dbSaved = false;
   if (db) {
     await db.insertAgreement({
@@ -157,6 +175,7 @@ export async function processAgreementSubmission(body, meta, deps = {}) {
       consents: requiredConsentIds,
       signature_sha256: signatureSha256,
       document_sha256: documentSha256,
+      pdf_sha256: pdfSha256,
       ip_address: ipAddress,
       user_agent: userAgent,
       signed_at: signedAtIso
@@ -175,6 +194,7 @@ export async function processAgreementSubmission(body, meta, deps = {}) {
       buyer,
       ipAddress,
       documentSha256,
+      pdfSha256,
       fileName,
       pdfBytes
     });
@@ -194,6 +214,7 @@ export async function processAgreementSubmission(body, meta, deps = {}) {
       signedAtWib,
       ipAddress,
       documentSha256,
+      pdfSha256,
       signatureSha256,
       fileName,
       pdfBase64: Buffer.from(pdfBytes).toString('base64'),
@@ -205,19 +226,45 @@ export async function processAgreementSubmission(body, meta, deps = {}) {
 }
 
 export default async function handler(req, res) {
+  res.setHeader('Cache-Control', 'no-store');
+
   if (req.method !== 'POST') {
     res.status(405).json({ ok: false, error: 'Method tidak diizinkan.' });
     return;
   }
 
+  const originCheck = validateSameOrigin(req);
+  if (!originCheck.ok) {
+    res.status(403).json({ ok: false, error: originCheck.error });
+    return;
+  }
+
+  const ipAddress = extractClientIp(req);
+  const memLimit = checkMemoryRateLimit(`submit:${ipAddress}`, {
+    maxRequests: SUBMIT_MAX_PER_WINDOW,
+    windowMs: SUBMIT_WINDOW_MINUTES * 60 * 1000
+  });
+  if (!memLimit.allowed) {
+    res.setHeader('Retry-After', String(memLimit.retryAfterSec));
+    res.status(429).json({
+      ok: false,
+      error: `Terlalu banyak permintaan dari IP ini. Coba lagi dalam ${memLimit.retryAfterSec} detik.`
+    });
+    return;
+  }
+
+  const parsedBody = parseJsonBodyWithLimit(req.body, 512 * 1024);
+  if (!parsedBody.ok) {
+    res.status(parsedBody.status).json({ ok: false, error: parsedBody.error });
+    return;
+  }
+
   try {
-    const body = typeof req.body === 'string' ? JSON.parse(req.body) : (req.body || {});
     const meta = {
-      ipAddress: extractClientIp(req),
+      ipAddress,
       userAgent: req.headers?.['user-agent'] || ''
     };
-    const result = await processAgreementSubmission(body, meta);
-    res.setHeader('Cache-Control', 'no-store');
+    const result = await processAgreementSubmission(parsedBody.data, meta);
     res.status(result.status).json(result.payload);
   } catch (err) {
     res.status(500).json({

@@ -177,6 +177,8 @@
 
           <div id="formError" class="alert-box error" role="alert"></div>
 
+          <input type="text" id="website" name="website" class="hp-field" tabindex="-1" autocomplete="off" aria-hidden="true">
+
           <button type="submit" id="submitBtn" class="btn btn-primary">
             Setujui dan terbitkan PDF
           </button>
@@ -213,8 +215,12 @@
               <span id="receiptIp" class="r-val mono">-</span>
             </div>
             <div class="receipt-row">
-              <span class="r-label">Hash SHA-256</span>
+              <span class="r-label">Hash dokumen</span>
               <span id="receiptHash" class="r-val mono hash-val">-</span>
+            </div>
+            <div class="receipt-row">
+              <span class="r-label">Hash file PDF</span>
+              <span id="receiptPdfHash" class="r-val mono hash-val">-</span>
             </div>
             <div class="receipt-row">
               <span class="r-label">Arsip admin</span>
@@ -263,28 +269,37 @@
           </svg>
         </button>
       </div>
-      <p class="modal-sub">Masukkan Nomor Dokumen yang tertera pada salinan PDF untuk memeriksa catatan resmi di server.
-      </p>
-      <form id="verifyForm" class="verify-form">
-        <input type="text" id="verifyDocInput" class="mono-input" placeholder="AGR-20261207-XXXXXX" autocomplete="off"
-          spellcheck="false" required>
-        <button type="submit" id="verifySubmitBtn" class="btn btn-primary btn-compact">Periksa</button>
+      <p class="modal-sub">Unggah file PDF untuk mengecek keaslian anti-edit (SHA-256), atau masukkan Nomor Dokumen yang tertera pada PDF.</p>
+      <form id="verifyForm" class="verify-stack">
+        <div class="verify-field">
+          <label for="verifyPdfInput" class="verify-label">Unggah file PDF <span class="opt">Deteksi edit 1 byte</span></label>
+          <div id="verifyPdfDrop" class="pdf-dropzone" tabindex="0">
+            <input type="file" id="verifyPdfInput" accept="application/pdf,.pdf" class="sr-only">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+              <line x1="12" y1="18" x2="12" y2="12"></line>
+              <polyline points="9 15 12 12 15 15"></polyline>
+            </svg>
+            <span id="verifyPdfFileName" class="pdf-drop-text">Pilih atau tarik file PDF ke sini</span>
+            <button type="button" id="clearVerifyPdfBtn" class="text-btn" hidden>Hapus</button>
+          </div>
+        </div>
+        <div class="verify-field">
+          <label for="verifyDocInput" class="verify-label">Nomor dokumen <span class="opt">Opsional jika PDF diunggah</span></label>
+          <div class="verify-form">
+            <input type="text" id="verifyDocInput" class="mono-input" placeholder="AGR-20261207-XXXXXX" autocomplete="off" spellcheck="false">
+            <button type="submit" id="verifySubmitBtn" class="btn btn-primary btn-compact">Periksa</button>
+          </div>
+        </div>
       </form>
       <div id="verifyResult" class="verify-result" hidden></div>
     </div>
   </div>
 
   <script type="module" src="/app.js"></script>
-
-  <script>
-    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
-  </script>
-  <script defer src="/<unique-path>/script.js"></script>
-
-  <script>
-    window.si = window.si || function () { (window.siq = window.siq || []).push(arguments); };
-  </script>
-  <script defer src="/<unique-path>/script.js"></script>
+  <script defer src="/_vercel/insights/script.js"></script>
+  <script defer src="/_vercel/speed-insights/script.js"></script>
 </body>
 
 </html>
