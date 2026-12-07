@@ -9,6 +9,8 @@
     "test": "node test/agreement.test.mjs"
   },
   "dependencies": {
+    "@vercel/analytics": "^2.0.1",
+    "@vercel/speed-insights": "^2.1.1",
     "pdf-lib": "^1.17.1"
   },
   "engines": {
