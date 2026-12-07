@@ -3,12 +3,12 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const INDEX_PATH = path.resolve(__dirname, '../public/index.html');
+const INDEX_PATH = path.resolve(__dirname, '../templates/index.html');
 const RAW_HTML = fs.readFileSync(INDEX_PATH, 'utf8');
 
 /**
- * Injects absolute HTTPS URLs for og:url, og:image, og:image:secure_url, and twitter:image
- * based on the active host (works automatically on *.vercel.app and any custom domain).
+ * Injects absolute HTTPS URLs for og:url, og:image, og:image:secure_url, itemprop="image",
+ * and twitter:image based on the active request host so WhatsApp & social crawlers always load the image.
  */
 export function renderIndexWithAbsoluteOg(origin) {
   const cleanOrigin = String(origin || '').replace(/\/+$/, '');
@@ -31,5 +31,10 @@ export default function handler(req, res) {
   const html = renderIndexWithAbsoluteOg(origin);
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=300, stale-while-revalidate=600');
-  res.status(200).send ? res.status(200).send(html) : res.end(html);
+  if (typeof res.status === 'function' && typeof res.send === 'function') {
+    res.status(200).send(html);
+  } else {
+    res.statusCode = 200;
+    res.end(html);
+  }
 }

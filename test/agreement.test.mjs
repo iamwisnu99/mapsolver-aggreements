@@ -165,7 +165,7 @@ async function runTests() {
   console.log('PASS 4: Verification lookup confirms genuine document with masked PII and rejects unknown/malformed IDs.');
 
   // TEST 5: Unslop visual audit on frontend files
-  const html = fs.readFileSync(path.join(ROOT, 'public/index.html'), 'utf8');
+  const html = fs.readFileSync(path.join(ROOT, 'templates/index.html'), 'utf8');
   const css = fs.readFileSync(path.join(ROOT, 'public/styles.css'), 'utf8');
   const js = fs.readFileSync(path.join(ROOT, 'public/app.js'), 'utf8');
   const combined = `${html}\n${css}\n${js}`;
@@ -173,7 +173,8 @@ async function runTests() {
   assert.ok(!/[🔒👤📥➕📄🗑📱🔔🔑🔴🟢✅⚠️✨🚀]/u.test(combined), 'UI must contain zero emojis');
   console.log('PASS 5: Unslop audit passed (0 gradients, 0 glassmorphism, 0 transition:all, 0 emojis, weights 400-600 only).');
 
-  // TEST 6: Favicons & dynamic absolute WhatsApp Open Graph metadata
+  // TEST 6: Favicons & dynamic absolute WhatsApp Open Graph metadata (no public/index.html shadowing!)
+  assert.ok(!fs.existsSync(path.join(ROOT, 'public/index.html')), 'public/index.html must NOT exist so Vercel routes / through api/page.js');
   const requiredIcons = [
     'public/favicon/favicon-96x96.png',
     'public/favicon/favicon.ico',
@@ -192,8 +193,9 @@ async function runTests() {
   assert.ok(rendered.includes('property="og:url" content="https://map-solver-agreement.vercel.app/"'));
   assert.ok(rendered.includes('property="og:image" content="https://map-solver-agreement.vercel.app/favicon/web-app-manifest-512x512.png"'));
   assert.ok(rendered.includes('property="og:image:secure_url" content="https://map-solver-agreement.vercel.app/favicon/web-app-manifest-512x512.png"'));
+  assert.ok(rendered.includes('itemprop="image" content="https://map-solver-agreement.vercel.app/favicon/web-app-manifest-512x512.png"'));
   assert.ok(rendered.includes('name="twitter:image" content="https://map-solver-agreement.vercel.app/favicon/web-app-manifest-512x512.png"'));
-  console.log(`PASS 6: Favicons & WhatsApp absolute og:image verified (${(ogPngSize / 1024).toFixed(1)} KB < 300 KB).`);
+  console.log(`PASS 6: Favicons & WhatsApp absolute og:image verified (${(ogPngSize / 1024).toFixed(1)} KB < 300 KB, no static shadowing).`);
 
   console.log('\nALL 6 AGREEMENT PORTAL TESTS PASSED!');
 }

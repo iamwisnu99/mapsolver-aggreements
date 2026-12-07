@@ -3,12 +3,16 @@
   "cleanUrls": true,
   "functions": {
     "api/page.js": {
-      "includeFiles": "public/index.html"
+      "includeFiles": "templates/index.html"
     }
   },
   "rewrites": [
     {
       "source": "/",
+      "destination": "/api/page"
+    },
+    {
+      "source": "/index.html",
       "destination": "/api/page"
     }
   ],

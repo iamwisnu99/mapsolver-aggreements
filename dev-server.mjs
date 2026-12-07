@@ -54,9 +54,10 @@ const server = http.createServer(async (req, res) => {
     return submitHandler(req, res);
   }
 
-  let filePath = path.join(PUBLIC_DIR, url.pathname === '/' ? 'index.html' : url.pathname);
+  let filePath = path.join(PUBLIC_DIR, url.pathname);
   if (!fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
-    filePath = path.join(PUBLIC_DIR, 'index.html');
+    req.headers['x-forwarded-proto'] = 'http';
+    return pageHandler(req, res);
   }
   const ext = path.extname(filePath);
   res.setHeader('Content-Type', MIME_TYPES[ext] || 'application/octet-stream');
